@@ -1,9 +1,10 @@
+# 3-bit Tagging Scheme, with all Cell aligned on 8-byte boundaries
 
 * _000_ 61-bit signed integer
 * _001_ normal pointer
 * _010_ 61-bit floating point
-* _011_ key-pointer for a pinned/locked object
-* _100_ evacuated key-pointer
+* _011_ key-pointer for a pinned/locked object, use the meta-info field to determine if it has been scanned and the surrounding enclosure.
+* _100_ evacuated key-pointer, use the upper 61-bits to find the relocated object.
 * _101_ key-pointer for a normal, immutable object
 * _110_ special values
 * _111_ key-pointer for a pinned/locked, immutable object
