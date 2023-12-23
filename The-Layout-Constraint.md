@@ -1,4 +1,4 @@
-All objects are allocated sequentially and contiguously within an enclosure. It is a requirement that it is possible to perform a forward scan of all the objects in the enclosure. (Backward scans are not required.)
+All objects are allocated sequentially and contiguously within an enclosure. One field of the object must be a tagged pointer to the Key of the object. It is a requirement that it is possible to perform a forward scan of all the objects in the enclosure. (Backward scans are not required.)
 
 In order to satisfy the scanning requirement, we impose the following layout constraint that ensures we can find the key field and, from that, determine the layout of the object.
 
