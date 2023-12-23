@@ -5,9 +5,9 @@
 * _010_ 61-bit floating point.
 * _011_ key-pointer for a pinned/locked object, use the meta-info field to determine if it has been scanned and the surrounding enclosure.
 * _100_ evacuated key-pointer, use the upper 61-bits to find the relocated object.
-* _101_ key-pointer for a normal, immutable object.
+* _101_ key-pointer for an immutable, normal object.
 * _110_ special values, including meta-info for pinned/locked objects.
-* _111_ key-pointer for a pinned/locked, immutable object.
+* _111_ key-pointer for a immutable, pinned/locked object.
 
 # Test Candidate Cells for Key-ness
 
