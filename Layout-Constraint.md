@@ -3,5 +3,7 @@ All objects are allocated sequentially and contiguously within an enclosure. It 
 In order to satisfy the scanning requirement, we impose the following layout constraint that ensures we can find the key field and, from that, determine the layout of the object.
 
  - From the start of the object, the first cell that is potentially a Key is in fact the Key.
- - No fields that precede the Key may be confusable with a key (no raw values).
- - Once the Key is found, the start of the next object in the Enclosure can be found.
+ - No fields that precede the Key may be confusable with a key (no raw values!).
+ - Given the Key
+   - The start of the next object in the Enclosure can be found.
+   - All pointer fields within the object can reliably be identified.
