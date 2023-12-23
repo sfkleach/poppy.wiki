@@ -1,12 +1,12 @@
 
-* **000** 61-bit signed integer
-* **001** normal pointer
-* **010** 61-bit floating point
-* **011** key-pointer for a pinned/locked object
-* **100** evacuated key-pointer
-* **101** key-pointer for a normal, immutable object
-* **110** special values
-* **111** key-pointer for a pinned/locked, immutable object
+* _000_ 61-bit signed integer
+* _001_ normal pointer
+* _010_ 61-bit floating point
+* _011_ key-pointer for a pinned/locked object
+* _100_ evacuated key-pointer
+* _101_ key-pointer for a normal, immutable object
+* _110_ special values
+* _111_ key-pointer for a pinned/locked, immutable object
 
 # Test Candidate Cells for Key-ness
 
