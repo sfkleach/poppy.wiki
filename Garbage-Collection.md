@@ -13,14 +13,15 @@ Each enclosure has a capacity, which is the number of cells in the block (`block
 
 Enclosures are marked with their intended role:
 
-- Used for allocating new unpinned/unlocked objects (will have locked objects below the `locked_level`)
-- Used for allocating new pinned objects (will have locked objects below the `locked_level`)
-- Used for allocating new locked objects (will consist entirely of locked objects).
+- Free: Used for allocating new unpinned/unlocked objects (will have locked objects below the `locked_level`)
+- Pinned: Used for allocating new pinned objects (will have locked objects below the `locked_level`). These enclosures will typically be associated with a particular range of object sizes and allocate objects in such a way as to moderate fragmentation.
+- Blob: Used for allocating exceptionally large objects. These will be single-object enclosures. Once the object becomes unreachable the enclosure is reclaimed.
 
 These enclosures are differentiated so that the garbage collector can manage them appropriately:
 
-- All heaps are scanned for their locked objects, which are treated as a set of roots.
-
+- On discovery, free (not-pinned) objects are evacuated to a new target space. The old object's key-pointer is replaced by a specially tagged-pointer that points to the location of the new object.
+- On discovery, pinned objects are added to a pinned-object queue and the tag of the object's key-pointer is modified to indicate it has been discovered. At the end of garbage collection, there is a pinned-object scan that marks unreachable objects as "graveyards" and performs any required store management.
+- On discovery, locked objects are ignored. The locked objects of all enclosures will have no outgoing pointers and are left in place.
 
 
 
