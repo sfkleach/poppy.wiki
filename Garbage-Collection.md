@@ -13,15 +13,23 @@ Each enclosure has a capacity, which is the number of cells in the block (`block
 
 Enclosures are marked with their intended role:
 
-- Free: Used for allocating new unpinned/unlocked objects (will have locked objects below the `locked_level`)
+- Relocatable: Used for allocating new unpinned/unlocked objects (will have locked objects below the `locked_level`)
 - Pinned: Used for allocating new pinned objects (will have locked objects below the `locked_level`). These enclosures will typically be associated with a particular range of object sizes and allocate objects in such a way as to moderate fragmentation.
-- Blob: Used for allocating exceptionally large objects. These will be single-object enclosures. Once the object becomes unreachable the enclosure is reclaimed.
+- Blob: Used for allocating exceptionally large objects, which will always be pinned. These will be single-object enclosures. Once the object becomes unreachable the enclosure is reclaimed.
 
 These enclosures are differentiated so that the garbage collector can manage them appropriately:
 
-- On discovery, free (not-pinned) objects are evacuated to a new target space. The old object's key-pointer is replaced by a specially tagged-pointer that points to the location of the new object.
+- On discovery, relocatable (not-pinned) objects are evacuated to a new target space. The old object's key-pointer is replaced by a specially tagged-pointer that points to the location of the new object.
 - On discovery, pinned objects are added to a pinned-object queue and the tag of the object's key-pointer is modified to indicate it has been discovered. At the end of garbage collection, there is a pinned-object scan that marks unreachable objects as "graveyards" and performs any required store management.
 - On discovery, locked objects are ignored. The locked objects of all enclosures will have no outgoing pointers and are left in place.
 
+# Basic Algorithm
 
+At the start of garbage collection an enclosure is selected (or newly allocated) as the target for relocatable objects. This may fill during garbage collection and a new enclosure is selected (or newly allocated) as the target. The target enclosure will maintain an additional pointer into its memory block during the garbage-collection: the pointer to the start-of-scanning-queue (`scanning_queue`). The implied queue of objects runs up to `working_tip`. Note that when the target enclosure switches over to a new enclosure, this may leave us with multiple enclosures with active scanning queues.
+
+Root pointers are scanned. Every tagged-pointer discovered is either evacuated to the end of the active scanning queue _or_ pushed onto the pinned-object queue _or_ ignored. Root pointers to relocated objects are replaced.
+
+Then the scanning queues are processed. One object is selected, scanned for tagged pointers, and the scan pointer is advanced. When the scanning queues are exhausted the pinned object queues are processed in a similar way. This may generated new scanning queues. This process of alternating between the two queues continues until both are exhausted.
+
+Finally the pinned object spaces need tidying up. We iterate across all the Pinned Enclosures. For each enclosure we perform a forward crawl of all the pinned objects in the space, resetting the discovery marks of those that were discovered and placing the undiscovered objects into the graveyard (free-list).
 
