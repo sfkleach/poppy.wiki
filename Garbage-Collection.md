@@ -1,50 +1,70 @@
 # Enclosures
 
-Unused store in the heap is reclaimed by the garbage-collector. The heap is a collection of storage areas termed Enclosure. Each enclosure is a large block of memory that is aligned on 8-byte boundaries and a header record includes 
+Unused store in the heap is reclaimed by the garbage-collector. The heap is a collection of storage areas termed Enclosure. Each enclosure is a large block of memory that is aligned on 8-byte boundaries and have a header record that includes:
 
 - a pointer to the start of the memory block (block_start)
 - another to the end of the memory block (block_end)
+
+Enclosures are allocated using the standard C++ `calloc`.
+
+## Relocatable (main) enclosures
+
+One of the enclosure is marked as the main enclosure. (Potentially there can be more than one of these but there is a performance penalty for this.) The majority of objects are relocatable and will be allocated in this enclosure. Main enclosures have some extra fields in the header.
+
 - a pointer into the memory block at the start of the next location an object would be allocated (working_tip)
 - a pointer to a threshold (working_limit) that acts as a trigger. When an attempt to allocate an object would bump the `working_tip` beyond the `working_limit` either a garbage collection is initiated or an additional enclosure is created and added to the heap.
 - a pointer into the memory block below which all objects are locked (`locked_level`).
+- a pointer to the start and end of the evacuation-queue (`scan_queue_start` and `scan_queue_end`).
 
-# Relocatable (main) enclosures
-
-One of the enclosure is marked as the main enclosure. (Potentially there can be more than one of these but there is a performance penalty for this.) The majority of objects are relocatable and will be allocated in this enclosure. Main enclosures divide up their block into 4 areas:
+These fields divide up their block into 4 areas:
 
 - Locked area: from `block_start` to `locked_level`
 - Allocated area: from `locked_level` to `working_tip`
 - Available area: from `working_tip` to `working_limit`
 - Reserved area: from `working_limit` to `block_end`
 
-New objects are allocated at the end of the allocated-area, reducing the size of the available-area. When the available-area is not big enough, a garbage collection will always be required. The reserved-area is as large as the sum of the allocated and available areas, so that it can 
+New objects are allocated at the end of the allocated-area, reducing the size of the available-area. When the available-area is not big enough, a garbage collection will always be required. 
 
-# Pools 
+During a garbage-collection, relocatable objects are identified by having an address between `locked_level` and `working_limit`. Discovered relocatable objects are evacuated to the reserved area. The old object's key-pointer is replaced by a specially tagged-pointer that points to the location of the new object. At the end of garbage-collection the evacuated objects are moved en-masse back to the `locked_level`. The reserved-area is normally as large as the sum of the allocated and available areas, so it is always large enough to hold all evacuated objects - unless the enclosure is unlocked.
 
-Pools are enclosures where objects that must not move will be allocated. These only have a single area:
+Locked objects are identified by having an address between `block_start` and `locked_level`. When these objects are discovered, no action is taken. Instead, at the start of garbage collection, the objects in the locked-area are sequentially processed. Immutable objects are skipped (!) but mutable objects are scanned.
+
+## Pools 
+
+Pools are enclosures where objects that must not move will be allocated. These only have a single area which is a packed sequence of objects.
 
 - Pool area: from `block_start` to `block_end`
 
-Pools contain pinned-objects that are separated by freed-objects. Freed-objects have the format of a pointer-less object and, in the simplest case, are chained together in a free-list. New pinned-objects are created by allocating some or all of a freed-object.
+Pools contain two types of objects: pinned-objects and freed-objects. Freed-objects represent available space but have the format of a pointer-less object and, in the simplest case, are chained together in a free-list. New pinned-objects are created by allocating some or all of a freed-object.
 
+Pinned-objects that are discovered during a garbage-collection are specially marked; the tag of the object's key-pointer is modified to indicate it has been discovered. 
 
-# Special Types of Enclosure
+At an appropriate point, the objects in the pool are sequentially processed. When two adjacent freed-objects are found they are merged into a single freed-object - and the free-list adjusted accordingly. If the entire pool is occupied by a single freed-object the pool may be deallocated.
 
-Enclosures are marked with their intended role:
+## Kennels
 
-- Relocatable: Used for allocating new unpinned/unlocked objects (will have locked objects below the `locked_level`)
-- Pinned: Used for allocating new pinned objects (will have locked objects below the `locked_level`). These enclosures will typically be associated with a particular range of object sizes and allocate objects in such a way as to moderate fragmentation.
-- Blob: Used for allocating exceptionally large objects, which will always be pinned. These will be single-object enclosures. Once the object becomes unreachable the enclosure is reclaimed.
+Kennels are enclosures that contain a single pinned-object. In fact they are just a pool that does not maintain a free-list. The main use-case is for allocating exceptionally large objects so that they are not moved around during garbage collection. (Of course they are still scanned but moving is much more expensive than scanning.)
 
-These enclosures are differentiated so that the garbage collector can manage them appropriately:
-
-- On discovery, relocatable (not-pinned) objects are evacuated to a new target space. The old object's key-pointer is replaced by a specially tagged-pointer that points to the location of the new object.
-- On discovery, pinned objects are added to a pinned-object queue and the tag of the object's key-pointer is modified to indicate it has been discovered. At the end of garbage collection, there is a pinned-object scan that marks unreachable objects as "graveyards" and performs any required store management.
-- On discovery, locked objects are ignored. The locked objects of all enclosures will have no outgoing pointers and are left in place.
+Kennels are freed when all their occupants become unreachable. Because of this, it is normal to only allocate a kennel for objects with the same lifetime. 
 
 # Basic Algorithm
 
-At the start of garbage collection an enclosure is selected (or newly allocated) as the target for relocatable objects. This may fill during garbage collection and a new enclosure is selected (or newly allocated) as the target. The target enclosure will maintain an additional pointer into its memory block during the garbage-collection: the pointer to the start-of-scanning-queue (`scanning_queue`). The implied queue of objects runs up to `working_tip`. Note that when the target enclosure switches over to a new enclosure, this may leave us with multiple enclosures with active scanning queues.
+TO BE WRITTEN
+
+## Phase A: Start of garbage collection
+
+- The roots are sequentially visited
+- Then all locked objects are sequentially scanned
+
+The effect of this is to populate the scan-queue. 
+
+## Phase B: 
+
+During this phase, the next object in the scan-queue is selected, the `scan_start` pointer is advanced (removing the object from the queue) and internally scanned for tagged-pointers. This repeats until the scan-queue is exhausted. At that point we move to Phase C.
+
+## Phase C:
+
+During this phase, the pinned object queue is scanned
 
 Root pointers are scanned. Every tagged-pointer discovered is either evacuated to the end of the active scanning queue _or_ pushed onto the pinned-object queue _or_ ignored. Root pointers to relocated objects are replaced.
 
