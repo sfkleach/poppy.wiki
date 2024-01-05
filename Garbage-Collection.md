@@ -5,9 +5,22 @@ Unused store in the heap is reclaimed by the garbage-collector. The heap is a co
 - a pointer to the start of the memory block (block_start)
 - another to the end of the memory block (block_end)
 - a pointer into the memory block at the start of the next location an object would be allocated (working_tip)
-- a pointer into the memory block below which all objects are locked (locked_level).
+- a pointer to a threshold (working_limit) that acts as a trigger. When an attempt to allocate an object would bump the `working_tip` beyond the `working_limit` either a garbage collection is initiated or an additional enclosure is created and added to the heap.
+- a pointer into the memory block below which all objects are locked (`locked_level`).
 
-Each enclosure has a capacity, which is the number of cells in the block (`block_end - block start`), and a working size, which is the number of cells allocated so far (`working_tip - block_end`).
+# Relocatable (main) enclosures
+
+One of the enclosure is marked as the main enclosure. Potentially there can be more than one of these but there is a performance penalty for this. The majority of objects are relocatable and will be allocated in this enclosure. Main enclosures divide up their block into 4 areas:
+
+- Locked area: from block_start to locked_level
+- Allocated area: from locked_level to working_tip
+- Available area: from working_tip to working_limit
+- Reserved area: from working_limit to block_end
+
+New objects are allocated at the end of the 
+
+
+
 
 # Special Types of Enclosure
 
