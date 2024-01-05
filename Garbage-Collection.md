@@ -10,16 +10,22 @@ Unused store in the heap is reclaimed by the garbage-collector. The heap is a co
 
 # Relocatable (main) enclosures
 
-One of the enclosure is marked as the main enclosure. Potentially there can be more than one of these but there is a performance penalty for this. The majority of objects are relocatable and will be allocated in this enclosure. Main enclosures divide up their block into 4 areas:
+One of the enclosure is marked as the main enclosure. (Potentially there can be more than one of these but there is a performance penalty for this.) The majority of objects are relocatable and will be allocated in this enclosure. Main enclosures divide up their block into 4 areas:
 
-- Locked area: from block_start to locked_level
-- Allocated area: from locked_level to working_tip
-- Available area: from working_tip to working_limit
-- Reserved area: from working_limit to block_end
+- Locked area: from `block_start` to `locked_level`
+- Allocated area: from `locked_level` to `working_tip`
+- Available area: from `working_tip` to `working_limit`
+- Reserved area: from `working_limit` to `block_end`
 
-New objects are allocated at the end of the 
+New objects are allocated at the end of the allocated-area, reducing the size of the available-area. When the available-area is not big enough, a garbage collection will always be required. The reserved-area is as large as the sum of the allocated and available areas, so that it can 
 
+# Pools 
 
+Pools are enclosures where objects that must not move will be allocated. These only have a single area:
+
+- Pool area: from `block_start` to `block_end`
+
+Pools contain pinned-objects that are separated by freed-objects. Freed-objects have the format of a pointer-less object and, in the simplest case, are chained together in a free-list. New pinned-objects are created by allocating some or all of a freed-object.
 
 
 # Special Types of Enclosure
