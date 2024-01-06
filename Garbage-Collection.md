@@ -21,11 +21,14 @@ These divide the main-closure into three areas:
 
 New objects are allocated at the end of the allocated-area, advancing `working_tip`, and reducing the size of the available-area. When the available-area is not big enough, a garbage collection will be triggered. 
 
-When a garbage-collection is triggered, the reserved-area comes into play. The rough idea is that objects that are still in play are copied into the reserved-area as they are discovered, leaving a 'note' in the old version of the object to say where the new version can be found. The newly copied objects join a queue waiting to have their internal pointers adjusted. The basic cycle of the collector is to pop the next object in the queue and adjust all its internal pointers in a process called "scanning". Scanning may well discover more objects and cause more objects to be added to the queue. This continues until the queue is empty because all objects have been discovered.
+When a garbage-collection is triggered, the reserved-area comes into play. The rough idea is that objects that are still in play are copied into the reserved-area as they are discovered, forming a last-in-last-out (LILO) queue of new objects that need to be further adjusted. The main work cycle of the garbage collector is the sequential adjustment of objects in the queue, which incidentally extends the queue. This work cycle continues until the queue is empty. At that point the new objects in the reserved-area are copied back to the start of the block. Note that this means that all the adjusted pointers must account for this offset (i.e. `working_limit - block_start`). 
 
-Once the queue is empty, the new objects in the reserved-area are copied back to the start of the block. Now this means that all the adjusted pointers must account for this offset (i.e. `working_limit - block_start`). 
+To implement this, there are a couple of extra pointers in the header of the main-enclosure to define the queue:
 
+ - `scan_queue_start`: a pointer to the start of the scan queue
+ - `scan_queue_end`: a pointer to the end of the scan queue
 
+There a
 
 [Aside: You may be wondering why it is a good idea to copy back from the reserved-area? Why not simply switch the roles of the working area and reserved areas? If you are happy with the basic algorithm, you can. But later design iterations make copying back look more attractive.]
 
