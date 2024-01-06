@@ -1,3 +1,5 @@
+WORK IN PROGRESS ... please skip over for now
+
 Unused store in the heap is reclaimed by the garbage-collector. On this page we develop a practical garbage collector for Poppy in several steps. This will be a Cheney-style, stop-and-copy garbage collector loosely based on Poplog's own garbage collector. 
 
 In our design the heap manages a small number of large storage areas called "enclosures". In the basic design there is just a single enclosure called the "main-enclosure". In each design step we add different types of enclosures that need to be managed differently or make the enclosures more complex.
