@@ -28,13 +28,26 @@ To implement this, there are a couple of extra pointers in the header of the mai
  - `scan_queue_start`: a pointer to the start of the scan queue
  - `scan_queue_end`: a pointer to the end of the scan queue
 
-There a
+This means the basic algorithm looks rather like this:
+
+```cpp
+void garbageCollect(Engine & engine) {
+    auto main_enclosure = &engine.heap.mainEnclosure;
+    scanRootPointers(engine);
+    Object * obj = null;
+    while ((obj = main_enclosure.pop()) != nullptr) {
+        
+    }
+}
+```
+
+
 
 [Aside: You may be wondering why it is a good idea to copy back from the reserved-area? Why not simply switch the roles of the working area and reserved areas? If you are happy with the basic algorithm, you can. But later design iterations make copying back look more attractive.]
 
+
+
 # Basic Algorithm
-
-
 
 ## Relocatable (main) enclosures
 
