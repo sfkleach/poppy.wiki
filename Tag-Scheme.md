@@ -4,16 +4,14 @@
 | Bits  | Description |
 |-------|-------------|
 | 000 | 61-bit signed integer |
-| 001  | normal pointer. |
-| 010  | key-pointer for a pinned object |
-| 011  | key-pointer for a locked object |
-| 100  | 61-bit floating point. |
-| 101  | evacuated key-pointer, use the upper 61-bits to find the relocated object. |
-| 110  | key-pointer for a queued, pinned object. |
-| 111  | special values, including meta-info for pinned/locked objects. |
+| 001  | A normal pointer. |
+| 010  | 61-bit floating point number |
+| 011  | A key |
+| 100  | Special values |
+| 101  | Evacuated pointer |
+| 110  | Unused - available |
+| 111  | Unused - available |
 
 # Test Candidate Cells for Key-ness
 
-When scanning objects the layout principle requires that we find the first slot that can be interpreted as a key. This means being a pointer (001, 010, 011), whose upper 61-bits point to the KeyKey object. 
-
-The KeyKey object can be recognised because it will be a locked object. Alternatively it can be recognised via its serial number, which will be zero.
+When scanning objects the layout principle requires that we find the first slot that can be interpreted as a key. With this scheme we simply look for slots whose lower 3-bits match (0b011).
