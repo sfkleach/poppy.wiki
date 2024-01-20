@@ -2,7 +2,7 @@ WORK IN PROGRESS ... please skip over for now
 
 Unused store in the heap is reclaimed by the garbage-collector. On this page we develop a practical garbage collector for Poppy in several steps. This will be a Cheney-style, stop-and-copy garbage collector loosely based on Poplog's own garbage collector. 
 
-In our design the heap manages a small number of large storage areas called "enclosures". In the basic design there is just a single enclosure called the "main-enclosure". In each design step we add different types of enclosures that need to be managed differently or make the enclosures more complex.
+In our design the heap manages a small number of large storage areas called "enclosures". In the basic design there is just a single enclosure called the "main-enclosure". In each design step we add complexities to this basic scheme.
 
 # Basic Algorithm
 
@@ -23,33 +23,18 @@ These divide the main-closure into three areas:
 
 New objects are allocated at the end of the allocated-area, advancing `working_tip`, and reducing the size of the available-area. When the available-area is not big enough, a garbage collection will be triggered. 
 
-When a garbage-collection is triggered, the reserved-area comes into play. The rough idea is that objects that are still in play are copied into the reserved-area as they are discovered, forming a last-in-last-out (LILO) queue of new objects that need to be further adjusted. The main work cycle of the garbage collector is the sequential adjustment of objects in the queue, which incidentally extends the queue. This work cycle continues until the queue is empty. At that point the new objects in the reserved-area are copied back to the start of the block. Note that this means that all the adjusted pointers must account for this offset (i.e. `working_limit - block_start`). 
+When a garbage-collection is triggered, the reserved-area comes into play. The rough idea is that objects that are still in play are copied into the reserved-area as they are discovered, forming a last-in-last-out (LILO) queue of new objects that need to be further adjusted. The main work cycle of the garbage collector is the sequential adjustment of objects in the queue, which may well add more objects to the queue. This work cycle continues until the queue is empty. At that point the new objects in the reserved-area are copied back to the start of the block. Note that this means that all the adjusted pointers must account for this offset (i.e. `working_limit - block_start`). 
 
 To implement this, there are a couple of extra pointers in the header of the main-enclosure to define the queue:
 
  - `scan_queue_start`: a pointer to the start of the scan queue
  - `scan_queue_end`: a pointer to the end of the scan queue
 
-This means the basic algorithm looks rather like this:
-
-```cpp
-void garbageCollect(Engine & engine) {
-    auto main_enclosure = &engine.heap.mainEnclosure;
-    scanRootPointers(engine);
-    Object * obj = null;
-    while ((obj = main_enclosure.pop()) != nullptr) {
-        
-    }
-}
-```
-
-
-
 [Aside: You may be wondering why it is a good idea to copy back from the reserved-area? Why not simply switch the roles of the working area and reserved areas? If you are happy with the basic algorithm, you can. But later design iterations make copying back look more attractive.]
 
+# Heap Locking
 
 
-# Basic Algorithm
 
 ## Relocatable (main) enclosures
 
