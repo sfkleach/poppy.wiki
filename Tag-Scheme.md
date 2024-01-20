@@ -10,7 +10,7 @@
 | 100  | Special values |
 | 101  | Evacuated pointer |
 | 110  | Unused - available |
-| 111  | Unused - available |
+| 111  | Marked as visited but not evacuated |
 
 # Test Candidate Cells for Key-ness
 
